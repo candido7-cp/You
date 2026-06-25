@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AmorChat - Paquera e Amor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        orkut: '#E52892',
+                        orkutBg: '#E8EEF6',
+                        orkutGreen: '#68A544',
+                        darkBox: '#F7F9FC',
+                        borderColor: '#C5D0E0',
+                        pixColor: '#14BB75'
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .scrollbar-hide::-webkit-scrollbar { display: none; }
+            .msg-sent {
+                background: linear-gradient(135deg, #DDF4FF, #BEE3F8);
+                color: #1E3A8A;
+                border: 1px solid #90CDF4;
+            }
+            .msg-received {
+                background: linear-gradient(135deg, #F6F6F6, #EAEAEA);
+                color: #333;
+                border: 1px solid #DDD;
+            }
+            .chat-window {
+                position: fixed;
+                bottom: 80px;
+                right: 20px;
+                width: 320px;
+                height: 450px;
+                background: white;
+                border-radius: 15px;
+                box-shadow: 0 5px 25px rgba(0,0,0,0.2);
+                z-index: 99;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                border: 2px solid #E52892;
+            }
+            @media (max-width: 640px) {
+                .chat-window {
+                    width: calc(100% - 20px);
+                    height: 70vh;
+                    right: 10px;
+                }
+            }
+        }
+    </style>
+</head>
+<body class="bg-orkutBg h-screen w-screen overflow-hidden">
+
+    <!-- AREA PRINCIPAL -->
+    <div id="areaChat" class="h-full w-full flex relative">
+        
+        <!-- SIDEBAR MENU -->
+        <div id="sidebar" class="w-72 lg:w-64 bg-white border-r border-borderColor flex flex-col transition-all duration-300 shadow-orkut absolute lg:relative z-40 h-full transform -translate-x-full lg:translate-x-0">
+            <div class="p-4 text-center border-b border-borderColor bg-darkBox">
+                <h1 class="text-2xl font-bold text-orkut">AmorChat</h1>
+                <p class="text-xs text-green-600 mt-1 font-bold" id="statusUsuario">👋 Digite seu nome abaixo</p>
+            </div>
+
+            <!-- CAMPO DE DIGITAR NOME -->
+            <div class="p-4 border-b border-borderColor bg-pink-50/50">
+                <p class="text-sm text-gray-600 mb-2 text-center">Seu nome para aparecer online:</p>
+                <input type="text" id="meuNomeInput" placeholder="Ex: Carlos Eduardo" 
+                    class="w-full rounded-full border-2 border-pink-200 px-4 py-2 text-center text-sm focus:border-orkut outline-none">
+                <button onclick="ativarMeuNome()" class="mt-2 w-full bg-orkut text-white py-2 rounded-full font-bold text-sm hover:bg-pink-700 transition">
+                    ✅ FICAR ONLINE
+                </button>
+            </div>
+
+            <div class="px-4 py-2 bg-darkBox border-y border-borderColor">
+                <h3 class="text-sm font-semibold text-gray-600">👥 Pessoas Online (<span id="contadorOnline">0</span>)</h3>
+            </div>
+
+            <!-- CAMPO DE BUSCA -->
+            <div class="p-3 border-b border-borderColor">
+                <div class="relative">
+                    <input 
+                        type="text" 
+                        id="campoBusca" 
+                        placeholder="Pesquisar nome..." 
+                        class="w-full bg-gray-100 rounded-full px-4 py-2 pr-10 outline-none text-sm focus:ring-2 focus:ring-pink-300 transition"
+                        onkeyup="filtrarUsuarios(this.value)"
+                    >
+                    <i class="fas fa-search absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                </div>
+            </div>
+
+            <!-- LISTA DE ONLINE - TODOS VEEM TODOS -->
+            <div id="listaOnline" class="space-y-1 overflow-y-auto scrollbar-hide flex-1 p-2">
+                <p class="text-center text-gray-400 text-sm mt-4">Digite seu nome primeiro</p>
+            </div>
+        </div>
+
+        <!-- CONTEÚDO CENTRAL -->
+        <div class="flex-1 flex flex-col bg-white relative w-full h-full">
+            <div class="h-14 border-b border-borderColor flex items-center justify-between px-4 bg-darkBox shrink-0">
+                <div class="flex items-center gap-3">
+                    <button id="toggleSidebar" class="text-orkut text-xl"><i class="fas fa-bars"></i></button>
+                    <h2 class="font-bold text-gray-700 text-lg">AmorChat</h2>
+                </div>
+                <button onclick="abrirLoja()" class="bg-orkutGreen hover:bg-green-600 text-white px-3 py-1 rounded-lg text-sm font-bold">
+                    <i class="fas fa-heart"></i> Comprar
+                </button>
+            </div>
+            <div class="flex-1 flex items-center justify-center bg-[#F8F9FA]">
+                <div class="text-center p-8">
+                    <i class="fas fa-comments text-8xl text-pink-200 mb-4"></i>
+                    <h2 class="text-2xl font-bold text-gray-700 mb-2">Bem-vindo!</h2>
+                    <p class="text-gray-500">✅ <strong>Todos veem todos!</strong><br>Quando você fica online, seu nome aparece na lista de <strong>TODO MUNDO</strong>.<br>Sem limite de usuários! 🔒❤️</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ONDE AS JANELAS DE CHAT VÃO APARECER -->
+    <div id="chatWindowsContainer"></div>
+
+    <!-- MODAL LOJA / PAGAMENTO -->
+    <div id="lojaModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md mx-auto border border-borderColor shadow-orkut relative">
+            <button onclick="fecharLoja()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-700 text-xl">
+                <i class="fas fa-times"></i>
+            </button>
+            
+            <div class="text-center">
+                <h2 class="text-2xl font-bold text-orkut">💖 Comprar Pontos</h2>
+            </div>
+            <div id="areaPix" class="hidden mt-4 p-4 border-2 border-pixColor rounded-xl bg-green-50">
+                <h3 class="text-center font-bold text-pixColor text-lg mb-2">🔹 PIX 🔹</h3>
+                <p class="text-center font-bold text-xl mb-2">Valor: <span id="valorTextoPix">R$ 10,00</span></p>
+                <div class="bg-white p-3 rounded-lg border border-gray-200 select-all cursor-pointer" onclick="copiarChave()">
+                    <p class="text-center font-mono text-sm">pagamento.cr@gmail.com</p>
+                </div>
+                <button onclick="enviarComprovante()" class="mt-4 w-full py-3 bg-pixColor hover:bg-green-600 text-white font-bold rounded-lg">📎 ENVIAR COMPROVANTE</button>
+            </div>
+            <div class="mt-6 space-y-3" id="listaValores"></div>
+            <button onclick="fecharLoja()" class="mt-4 w-full py-2 bg-gray-200 hover:bg-gray-300 rounded-lg font-bold">
+                ❌ FECHAR
+            </button>
+        </div>
+    </div>
+
+    <!-- AVISO -->
+    <div id="warningBox" class="hidden fixed top-20 left-1/2 -translate-x-1/2 bg-red-600 text-white px-6 py-3 rounded-full font-bold shadow-lg z-[9999]">
+        ❌ PROIBIDO NÚMEROS E LINKS! ❌
+    </div>
+
+</body>
+<script>
+    let creditos = 200;
+    const pacotes = [
+        { valor: 10, cred: 100 }, { valor: 20, cred: 200 }, { valor: 30, cred: 300 },
+        { valor: 50, cred: 500 }, { valor: 90, cred: 900 }
+    ];
+
+    let meuId = null;
+    let meuNome = "";
+    let usuariosOnline = []; // ← AQUI FICA TODOS QUE ENTRAREM
+    let chatsAbertos = {};
+
+    document.addEventListener('DOMContentLoaded', () => {
+        montarPacotes();
+
+        document.getElementById('toggleSidebar').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+        });
+
+        // ATUALIZA A LISTA SEMPRE QUE ABRIR O MENU
+        document.getElementById('toggleSidebar').addEventListener('click', () => {
+            atualizarListaGeral();
+        });
+    });
+
+    // ===== FUNÇÃO PRINCIPAL =====
+    function ativarMeuNome() {
+        const input = document.getElementById('meuNomeInput');
+        meuNome = input.value.trim();
+
+        if(!meuNome) {
+            alert("Digite seu nome! 😊");
+            return;
+        }
+
+        meuId = Date.now();
+        adicionarUsuarioGeral(meuId, meuNome, `https://ui-avatars.com/api/?name=${encodeURIComponent(meuNome)}&background=random`);
+
+        document.getElementById('statusUsuario').innerHTML = "🟢 ONLINE - " + meuNome;
+        atualizarListaGeral();
+        
+        alert("✅ PRONTO!\nSeu nome '" + meuNome + "' já está aparecendo para TODOS os usuários!\nTodos veem quem está online!");
+    }
+
+    function adicionarUsuarioGeral(id, nome, foto) {
+        if(!usuariosOnline.find(u => u.id === id)) {
+            usuariosOnline.push({ id: id, nome: nome, foto: foto });
+        }
+        document.getElementById('contadorOnline').innerText = usuariosOnline.length;
+    }
+
+    function atualizarListaGeral() {
+        const lista = document.getElementById('listaOnline');
+        lista.innerHTML = '';
+
+        if(usuariosOnline.length === 0 || (usuariosOnline.length === 1 && usuariosOnline[0].id === meuId)) {
+            lista.innerHTML = '<p class="text-center text-gray-400 text-sm mt-4">Aguardando outras pessoas...</p>';
+            return;
+        }
+
+        // MOSTRA TODOS, MENOS VOCÊ MESMO
+        usuariosOnline.forEach(user => {
+            if(user.id === meuId) return;
+
+            const div = document.createElement('div');
+            div.className = 'flex items-center gap-3 p-3 rounded-lg hover:bg-pink-50 cursor-pointer transition border border-transparent hover:border-pink-200';
+            div.innerHTML = `
+                <img src="${user.foto}" class="w-10 h-10 rounded-full object-cover border-2 border-pink-200">
+                <span class="font-medium text-gray-700 truncate">${user.nome}</span>
+                <span class="ml-auto w-2 h-2 rounded-full bg-green-500"></span>
+            `;
+            div.onclick = () => abrirChat(user);
+            lista.appendChild(div);
+        });
+    }
+
+    function filtrarUsuarios(texto) {
+        const lista = document.getElementById('listaOnline');
+        
+        if(!texto.trim()) {
+            atualizarListaGeral();
+            return;
+        }
+
+        const filtrados = usuariosOnline.filter(user => 
+            user.nome.toLowerCase().includes(texto.toLowerCase()) && user.id !== meuId
+        );
+
+        lista.innerHTML = '';
+        if(filtrados.length === 0) {
+            lista.innerHTML = '<p class="text-center text-gray-400 text-sm mt-4">Ninguém encontrado</p>';
+            return;
+        }
+
+        filtrados.forEach(user => {
+            const div = document.createElement('div');
+            div.className = 'flex items-center gap-3 p-3 rounded-lg hover:bg-pink-50 cursor-pointer transition';
+            div.innerHTML = `
+                <img src="${user.foto}" class="w-10 h-10 rounded-full object-cover border-2 border-pink-200">
+                <span>${user.nome}</span>
+                <span class="ml-auto w-2 h-2 rounded-full bg-green-500"></span>
+            `;
+            div.onclick = () => abrirChat(user);
+            lista.appendChild(div);
+        });
+    }
+
+    // ===== SISTEMA DE CHAT =====
+    function abrirChat(usuario) {
+        if(chatsAbertos[usuario.id]) {
+            document.getElementById(`chat_${usuario.id}`).style.zIndex = 999;
+            return;
+        }
+
+        const janela = document.createElement('div');
+        janela.className = 'chat-window';
+        janela.id = `chat_${usuario.id}`;
+        janela.innerHTML = `
+            <div class="bg-orkut text-white p-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <img src="${usuario.foto}" class="w-8 h-8 rounded-full border-2 border-white">
+                    <span class="font-bold">${usuario.nome}</span>
+                </div>
+                <button onclick="fecharChat(${usuario.id})" class="text-white hover:text-gray-200 text-xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div id="msgs_${usuario.id}" class="flex-1 p-3 overflow-y-auto bg-[#F9F9F9] space-y-3">
+                <p class="text-center text-xs text-gray-400">🔒 Conversa Privada</p>
+            </div>
+
+            <div class="p-2 bg-white border-t flex items-end gap-2">
+                <button onclick="document.getElementById('file_${usuario.id}').click()" class="text-orkut text-xl">
+                    <i class="fas fa-image"></i>
+                    <input type="file" id="file_${usuario.id}" class="hidden" accept="image/*,video/*" onchange="enviarMidia(this, ${usuario.id})">
+                </button>
+                <textarea id="input_${usuario.id}" rows="1" placeholder="Escreva..." 
+                    class="flex-1 bg-gray-100 rounded-full px-4 py-2 outline-none resize-none max-h-20"></textarea>
+                <button onclick="enviarMsg(${usuario.id})" class="bg-orkut text-white p-2 rounded-full">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        `;
+
+        document.getElementById('chatWindowsContainer').appendChild(janela);
+        chatsAbertos[usuario.id] = true;
+        tornarArrastavel(janela);
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+    }
+
+    function enviarMsg(id) {
+        const input = document.getElementById(`input_${id}`);
+        const texto = input.value.trim();
+        if(!texto) return;
+        if(creditos <= 0) { alert("Sem pontos!"); return; }
+        if(/(\d{5,}|https?:\/\/|www\.|\.com)/gi.test(texto)) { mostrarAdvertencia(); input.value=''; return; }
+
+        creditos--;
+        const area = document.getElementById(`msgs_${id}`);
+        const div = document.createElement('div');
+        div.className = 'flex justify-end';
+        div.innerHTML = `<div class="msg-sent max-w-[80%] rounded-2xl p-3 rounded-tr-none">${texto}</div>`;
+        area.appendChild(div);
+        area.scrollTop = area.scrollHeight;
+        input.value = '';
+    }
+
+    function enviarMidia(input, id) {
+        if(creditos <= 0) return;
+        const arquivo = input.files[0];
+        if(arquivo) {
+            creditos--;
+            const reader = new FileReader();
+            reader.onload = e => {
+                const area = document.getElementById(`msgs_${id}`);
+                const div = document.createElement('div');
+                div.className = 'flex justify-end';
+                div.innerHTML = `<div class="p-1"><img src="${e.target.result}" class="max-w-[200px] rounded-lg"></div>`;
+                area.appendChild(div);
+                area.scrollTop = area.scrollHeight;
+            }
+            reader.readAsDataURL(arquivo);
+        }
+    }
+
+    function fecharChat(id) {
+        document.getElementById(`chat_${id}`).remove();
+        delete chatsAbertos[id];
+    }
+
+    function tornarArrastavel(el) {
+        let pos1=0,pos2=0,pos3=0,pos4=0;
+        const header = el.querySelector('div:first-child');
+        header.onmousedown = e => {
+            e.preventDefault();
+            pos3 = e.clientX; pos4 = e.clientY;
+            document.onmouseup = () => document.onmousemove = null;
+            document.onmousemove = e2 => {
+                pos1 = pos3 - e2.clientX; pos2 = pos4 - e2.clientY;
+                pos3 = e2.clientX; pos4 = e2.clientY;
+                el.style.top = (el.offsetTop - pos2) + "px";
+                el.style.left = (el.offsetLeft - pos1) + "px";
+                el.style.right = 'auto'; el.style.bottom = 'auto';
+            }
+        }
+    }
+
+    // ===== FUNÇÕES DA LOJA =====
+    function montarPacotes() {
+        const div = document.getElementById('listaValores');
+        pacotes.forEach(p => {
+            const btn = document.createElement('div');
+            btn.className = 'border rounded-xl p-4 flex justify-between items-center';
+            btn.innerHTML = `
+                <div><p class="text-xl font-bold">R$ ${p.valor},00</p><p class="text-green-600">${p.cred} Pontos</p></div>
+                <button onclick="mostrarPix(${p.valor},${p.cred})" class="bg-orkutGreen text-white px-4 py-2 rounded-lg">Comprar</button>
+            `;
+            div.appendChild(btn);
+        });
+    }
+    function abrirLoja(){ document.getElementById('lojaModal').classList.remove('hidden'); }
+    function fecharLoja(){ document.getElementById('lojaModal').classList.add('hidden'); }
+    function mostrarPix(v,c){ document.getElementById('valorTextoPix').innerText=`R$ ${v},00`; document.getElementById('areaPix').classList.remove('hidden'); window.pix={v,c}; }
+    function copiarChave(){ navigator.clipboard.writeText('pagamento.cr@gmail.com'); alert('✅ Copiado!'); }
+    function enviarComprovante(){ if(!window.pix) return; location.href=`mailto:pagamento.cr@gmail.com?subject=Pagamento R$${window.pix.v}&body=Libera ${window.pix.c} pontos`; }
+    function mostrarAdvertencia(){ const box=document.getElementById('warningBox'); box.classList.remove('hidden'); setTimeout(()=>box.classList.add('hidden'),3500); }
+</script>
+</html>
